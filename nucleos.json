@@ -1,0 +1,20 @@
+{
+  "comentario": "Núcleos que puede usar Recreo (shared/systems.js). Si allí se añade uno, hay que añadirlo aquí también; mientras tanto, Recreo lo descarga directamente de buildbot.libretro.com.",
+  "plataformas": [
+    { "clave": "apple-osx-arm64", "dir": "apple/osx/arm64", "ext": "dylib" },
+    { "clave": "linux-x86_64", "dir": "linux/x86_64", "ext": "so" }
+  ],
+  "nucleos": [
+    "fceumm", "nestopia", "mesen",
+    "snes9x", "bsnes",
+    "gambatte", "sameboy", "mgba", "vba_next",
+    "genesis_plus_gx", "picodrive",
+    "fbneo", "mame2003_plus", "mame",
+    "pcsx_rearmed", "swanstation", "mednafen_psx",
+    "mupen64plus_next", "parallel_n64",
+    "melondsds", "melonds", "desmume",
+    "ppsspp",
+    "dolphin",
+    "pcsx2"
+  ]
+}

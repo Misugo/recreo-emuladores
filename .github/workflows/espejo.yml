@@ -1,0 +1,65 @@
+# Copia RetroArch y los núcleos de buildbot.libretro.com en la publicación «emuladores» de este
+# repositorio. Recreo descarga primero de aquí, porque en España el buildbot queda bloqueado
+# durante los partidos de fútbol (bloqueos de IPs de Cloudflare).
+#
+# Se ejecuta cada lunes, al cambiar la lista de núcleos o a mano desde Actions → Run workflow.
+name: Copia de emuladores
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  push:
+    branches: [main]
+    paths: ['nucleos.json', 'espejo.mjs', '.github/workflows/espejo.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: espejo
+  cancel-in-progress: false
+
+jobs:
+  copiar:
+    name: Copiar de buildbot.libretro.com
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: emuladores
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Descargar
+        run: node espejo.mjs salida
+
+      - name: Publicar
+        run: |
+          version=$(node -p "require('./salida/emuladores.json').retroarch.version")
+          cat > notas.md <<EOF
+          Copia sin modificar de **RetroArch ${version}** para Mac y de los núcleos de libretro que usa
+          [Recreo](https://github.com/Misugo), tomados de [buildbot.libretro.com](https://buildbot.libretro.com).
+          Actualizada el $(date -u +%Y-%m-%d). La lista y las sumas SHA-256 están en \`emuladores.json\`.
+
+          Licencias: RetroArch es software libre (GPLv3) y su código está en
+          [github.com/libretro/RetroArch](https://github.com/libretro/RetroArch). Cada núcleo tiene su
+          licencia y su código en [github.com/libretro](https://github.com/libretro); algunos
+          (snes9x, genesis_plus_gx, picodrive, fbneo, mame2003_plus) solo permiten uso no comercial.
+          EOF
+
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "Emuladores" --notes-file notas.md --latest=false
+
+          # Primero los archivos y al final la lista, para que nunca apunte a algo que no está.
+          find salida -type f ! -name emuladores.json -print0 | xargs -0 gh release upload "$TAG" --clobber
+          gh release upload "$TAG" salida/emuladores.json --clobber
+          gh release edit "$TAG" --notes-file notas.md --latest=false
+
+          # Quitar lo que ya no está en la lista
+          for a in $(gh release view "$TAG" --json assets -q '.assets[].name'); do
+            [ -f "salida/$a" ] || gh release delete-asset "$TAG" "$a" -y
+          done
