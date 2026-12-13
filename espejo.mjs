@@ -83,7 +83,8 @@ for (const plat of cfg.plataformas) {
     const archivo = `${plat.clave}_${original}`;
     process.stdout.write(`${plat.clave} ${core}… `);
     const r = await download(`${BUILDBOT}/nightly/${plat.dir}/latest/${original}`, path.join(OUT, archivo), { minBytes: 1000, magic: ZIP });
-    if (!r) { console.log('no existe'); continue; }
+    // null = comprobado y no existe para esta plataforma (Recreo así no lo busca más)
+    if (!r) { console.log('no existe'); manifest.nucleos[plat.clave][core] = null; continue; }
     console.log(`${(r.bytes / 1e6).toFixed(1)} MB`);
     manifest.nucleos[plat.clave][core] = { archivo, ...r };
   }
